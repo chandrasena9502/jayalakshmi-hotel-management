@@ -1,0 +1,425 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Shopping Cart - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<!-- Add CSRF token -->
+{% csrf_token %}
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <h1 class="fw-bold mb-4">
+                <i class="fas fa-shopping-cart me-2"></i>Your Cart
+            </h1>
+        </div>
+    </div>
+    
+    {% if cart_items %}
+    <div class="row">
+        <!-- Cart Items -->
+        <div class="col-lg-8">
+            {% for item in cart_items %}
+            <div class="card mb-3 cart-item-card" id="cart-item-{{ item.id }}">
+                <div class="row g-0">
+                    <div class="col-md-3">
+                        <img src="{% if item.menu_item.image %}{{ item.menu_item.image.url }}{% else %}{% static 'images/default-food.jpg' %}{% endif %}" 
+                             class="img-fluid rounded-start h-100" alt="{{ item.menu_item.name }}" style="object-fit: cover;">
+                    </div>
+                    <div class="col-md-9">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <h5 class="card-title">{{ item.menu_item.name }}</h5>
+                                    <p class="card-text text-muted">{{ item.menu_item.description|truncatewords:15 }}</p>
+                                    <div class="badges mb-2">
+                                        <span class="badge bg-secondary">{{ item.menu_item.get_veg_type_display }}</span>
+                                        <span class="spice-level spice-{{ item.menu_item.spice_level }}">
+                                            <i class="fas fa-pepper-hot"></i> {{ item.menu_item.get_spice_level_display }}
+                                        </span>
+                                    </div>
+                                    {% if item.special_instructions %}
+                                    <div class="special-instructions">
+                                        <small class="text-muted">
+                                            <i class="fas fa-sticky-note"></i> {{ item.special_instructions }}
+                                        </small>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                <div class="text-end">
+                                    <div class="price-section mb-2">
+                                        <span class="h6">₹{{ item.menu_item.price }}</span>
+                                        <div class="text-muted small">Total: <span id="item-total-{{ item.id }}">₹{{ item.cart_items }}</span></div>
+                                    </div>
+                                    <div class="quantity-controls d-flex align-items-center justify-content-center mb-2">
+                                        <!-- MODIFIED: Decrement button with conditional display -->
+                                        <button class="btn btn-sm btn-outline-secondary quantity-btn decrement-btn" 
+                                                id="decrement-{{ item.id }}"
+                                                onclick="updateCart('{{ item.id }}', 'decrease')"
+                                                {% if item.quantity <= 1 %}style="display: none;"{% endif %}>
+                                            <i class="fas fa-minus"></i>
+                                        </button>
+                                        <span class="mx-3 fw-bold" id="quantity-{{ item.id }}">{{ item.quantity }}</span>
+                                        <button class="btn btn-sm btn-outline-secondary quantity-btn" onclick="updateCart('{{ item.id }}', 'increase')">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                    </div>
+                                    <div class="mt-2">
+                                        <button class="btn btn-sm btn-outline-danger remove-btn" onclick="removeFromCart('{{ item.id }}')">
+                                            <i class="fas fa-trash"></i> Remove
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Order Summary Section -->
+        <div class="col-lg-4">
+            <div class="card p-4 shadow sticky-top">
+                <h5 class="fw-bold mb-3">Order Summary</h5>
+                <ul class="list-group list-group-flush mb-3">
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>Subtotal</span>
+                        <strong id="cart-subtotal">₹{{ cart_subtotal|floatformat:2 }}</strong>
+                    </li>
+                    
+                    <li class="list-group-item d-flex justify-content-between">
+                        <span>GST (18%)</span>
+                        <strong id="gst-amount">₹{{ gst_amount|floatformat:2 }}</strong>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between bg-light">
+                        <span class="fw-bold">Total</span>
+                        <strong id="cart-total" class="text-primary">₹{{ cart_total|floatformat:2 }}</strong>
+                    </li>
+                </ul>
+                <a href="{% url 'orders:checkout' %}" class="btn btn-primary w-100 btn-lg">
+                    <i class="fas fa-credit-card me-2"></i>Proceed to Checkout
+                </a>
+                <a href="{% url 'menu:home' %}" class="btn btn-outline-secondary w-100 mt-2">
+                    <i class="fas fa-arrow-left me-2"></i>Continue Shopping
+                </a>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+        <h4>Your cart is empty</h4>
+        <p class="text-muted">Add items to your cart to see them here.</p>
+        <a href="{% url 'menu:home' %}" class="btn btn-primary mt-3">
+            <i class="fas fa-arrow-left me-2"></i>Back to Menu
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Make sure jQuery is loaded -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+<script>
+// CONFIGURATION: Choose your preferred option
+// Option 1: Hide decrement button when quantity <= 1
+// Option 2: Remove item when quantity is 1 and user clicks decrement
+const QUANTITY_OPTION = 1; // Change to 2 for remove item behavior
+
+// Function to get CSRF token
+function getCsrfToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+// Show loading state
+function showLoading(button) {
+    button.disabled = true;
+    const originalText = button.innerHTML;
+    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    
+    setTimeout(() => {
+        button.disabled = false;
+        button.innerHTML = originalText;
+    }, 1000);
+}
+
+// Main function called by your HTML buttons
+function updateCart(itemId, action) {
+    const button = event.target;
+    showLoading(button);
+    
+    // Get current quantity
+    const currentQuantity = parseInt($(`#quantity-${itemId}`).text());
+    
+    // Handle Option 2: Remove item when quantity is 1 and decreasing
+    if (QUANTITY_OPTION === 2 && action === 'decrease' && currentQuantity === 1) {
+        // Show confirmation dialog
+        if (confirm('Remove this item from your cart?')) {
+            removeFromCart(itemId);
+        }
+        return;
+    }
+    
+    // Convert action names to match backend expectations
+    const actionMap = {
+        'increase': 'increment',
+        'decrease': 'decrement'
+    };
+    
+    const mappedAction = actionMap[action] || action;
+    updateCartQuantity(itemId, mappedAction);
+}
+
+// Function to update cart quantity
+function updateCartQuantity(itemId, action) {
+    $.ajax({
+        url: `/update-cart/${itemId}/`,
+        type: 'POST',
+        data: JSON.stringify({
+            'action': action
+        }),
+        contentType: 'application/json',
+        headers: {
+            'X-CSRFToken': getCsrfToken()
+        },
+        success: function(response) {
+            if (response.success) {
+                // Update quantity display
+                $(`#quantity-${itemId}`).text(response.new_quantity);
+                
+                // Update item total
+                $(`#item-total-${itemId}`).text(`₹${parseFloat(response.item_total).toFixed(2)}`);
+                
+                // Update cart subtotal
+                $('#cart-subtotal').text(`₹${parseFloat(response.cart_subtotal).toFixed(2)}`);
+                
+                // Update GST amount
+                if (response.gst_amount !== undefined) {
+                    $('#gst-amount').text(`₹${parseFloat(response.gst_amount).toFixed(2)}`);
+                }
+                
+                // Update cart total
+                $('#cart-total').text(`₹${parseFloat(response.cart_total).toFixed(2)}`);
+                
+                // Show success message
+                showMessage(response.message, 'success');
+                
+                // Handle quantity control UI updates
+                handleQuantityControlUI(itemId, response.new_quantity);
+                
+                // If quantity becomes 0, remove the item row
+                if (response.new_quantity === 0) {
+                    $(`#cart-item-${itemId}`).fadeOut(300, function() {
+                        $(this).remove();
+                        checkEmptyCart();
+                    });
+                }
+            } else {
+                showMessage(response.message, 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error updating cart:', error);
+            showMessage('Error updating cart. Please try again.', 'error');
+        }
+    });
+}
+
+// NEW FUNCTION: Handle quantity control UI updates
+function handleQuantityControlUI(itemId, newQuantity) {
+    const decrementBtn = $(`#decrement-${itemId}`);
+    
+    if (QUANTITY_OPTION === 1) {
+        // Option 1: Hide/show decrement button based on quantity
+        if (newQuantity <= 1) {
+            decrementBtn.hide();
+        } else {
+            decrementBtn.show();
+        }
+    }
+    // Option 2 doesn't need UI changes as it removes the item
+}
+
+// Function to remove item from cart
+function removeFromCart(itemId) {
+    // Show confirmation dialog
+    if (confirm('Are you sure you want to remove this item from your cart?')) {
+        const button = event.target;
+        showLoading(button);
+        
+        $.ajax({
+            url: `/remove_from_cart/${itemId}/`,
+            type: 'POST',
+            headers: {
+                'X-CSRFToken': getCsrfToken()
+            },
+            success: function(response) {
+                if (response.success) {
+                    // Remove the item row with animation
+                    $(`#cart-item-${itemId}`).fadeOut(300, function() {
+                        $(this).remove();
+                        
+                        // Update cart totals
+                        $('#cart-subtotal').text(`₹${parseFloat(response.cart_subtotal).toFixed(2)}`);
+                        
+                        // Update GST amount
+                        if (response.gst_amount !== undefined) {
+                            $('#gst-amount').text(`₹${parseFloat(response.gst_amount).toFixed(2)}`);
+                        }
+                        
+                        $('#cart-total').text(`₹${parseFloat(response.cart_total).toFixed(2)}`);
+                        
+                        // Show success message
+                        showMessage(response.message, 'success');
+                        
+                        // Check if cart is empty
+                        checkEmptyCart();
+                    });
+                } else {
+                    showMessage(response.message, 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error removing item:', error);
+                showMessage('Error removing item. Please try again.', 'error');
+            }
+        });
+    }
+}
+
+// Function to show messages
+function showMessage(message, type) {
+    // Remove existing messages
+    $('.alert-message').remove();
+    
+    // Create message element
+    const alertClass = type === 'success' ? 'alert-success' : 'alert-danger';
+    const messageHtml = `
+        <div class="alert ${alertClass} alert-dismissible fade show alert-message" role="alert">
+            ${message}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    `;
+    
+    // Add message to top of container
+    $('.container').prepend(messageHtml);
+    
+    // Auto-hide success messages after 3 seconds
+    if (type === 'success') {
+        setTimeout(() => {
+            $('.alert-message').fadeOut();
+        }, 3000);
+    }
+}
+
+// Function to check if cart is empty
+function checkEmptyCart() {
+    if ($('.cart-item-card').length === 0) {
+        $('.container').html(`
+            <div class="text-center py-5">
+                <i class="fas fa-shopping-cart fa-3x text-muted mb-3"></i>
+                <h3>Your cart is empty</h3>
+                <p>Add some delicious items to your cart!</p>
+                <a href="/" class="btn btn-primary">Browse Menu</a>
+            </div>
+        `);
+    }
+}
+
+// Initialize on page load
+$(document).ready(function() {
+    console.log('Cart page loaded successfully');
+    console.log('Quantity control option:', QUANTITY_OPTION === 1 ? 'Hide button' : 'Remove item');
+    
+    // Initialize quantity control UI for all items
+    $('.cart-item-card').each(function() {
+        const itemId = $(this).attr('id').replace('cart-item-', '');
+        const quantity = parseInt($(`#quantity-${itemId}`).text());
+        handleQuantityControlUI(itemId, quantity);
+    });
+    
+    // Add click handlers with proper loading states
+    $(document).on('click', '.quantity-btn', function() {
+        $(this).prop('disabled', true);
+        setTimeout(() => {
+            $(this).prop('disabled', false);
+        }, 1000);
+    });
+    
+    $(document).on('click', '.remove-btn', function() {
+        $(this).prop('disabled', true);
+        setTimeout(() => {
+            $(this).prop('disabled', false);
+        }, 1000);
+    });
+});
+</script>
+
+<style>
+/* Custom styles for better appearance */
+.cart-item-card {
+    border: 1px solid #e0e0e0;
+    transition: all 0.3s ease;
+}
+
+.cart-item-card:hover {
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.quantity-controls {
+    gap: 10px;
+}
+
+.quantity-btn {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.3s ease;
+}
+
+.quantity-btn:hover {
+    background-color: #f8f9fa;
+}
+
+/* Smooth animation for showing/hiding decrement button */
+.decrement-btn {
+    transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.decrement-btn:not([style*="display: none"]) {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.price-section {
+    min-width: 80px;
+}
+
+.badges .badge {
+    margin-right: 5px;
+}
+
+.spice-level {
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+}
+
+.spice-mild { background-color: #d4edda; color: #155724; }
+.spice-medium { background-color: #fff3cd; color: #856404; }
+.spice-hot { background-color: #f8d7da; color: #721c24; }
+
+.sticky-top {
+    top: 20px;
+}
+
+.alert-message {
+    margin-bottom: 20px;
+}
+</style>
+{% endblock %}

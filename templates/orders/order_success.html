@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Order Success - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center">
+    <div class="mb-4">
+        <i class="fas fa-check-circle fa-4x text-success"></i>
+        <h1 class="fw-bold mt-3">Thank You for Your Order!</h1>
+        <p class="lead">Your delicious meal is being prepared and will be delivered shortly.</p>
+    </div>
+
+    <div class="card mx-auto shadow-sm" style="max-width: 500px;">
+        <div class="card-body">
+            <h5 class="fw-bold mb-3">Order Summary</h5>
+            <ul class="list-group list-group-flush text-start mb-3">
+                <li class="list-group-item">
+                    <strong>Order ID:</strong> {{ order.id }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Name:</strong> {{ order.customer_name }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Phone:</strong> {{ order.phone_number }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Delivery Address:</strong> {{ order.address }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Total Amount:</strong> ₹{{ order.total_price }}
+                </li>
+                <li class="list-group-item">
+                    <strong>Payment Method:</strong> {{ order.get_payment_method_display }}
+                </li>
+            </ul>
+
+            <a href="{% url 'orders:order_history' %}" class="btn btn-outline-primary w-100">
+                <i class="fas fa-list me-2"></i>View My Orders
+            </a>
+        </div>
+    </div>
+
+    <div class="mt-5">
+        <a href="{% url 'menu:category_list' %}" class="btn btn-primary">
+            <i class="fas fa-home me-2"></i>Back to Menu
+        </a>
+    </div>
+</div>
+{% endblock %}

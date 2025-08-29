@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ item.name }} - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Item Image -->
+        <div class="col-lg-6">
+            <div class="item-detail-image mb-4">
+                <img src="{% if item.image %}{{ item.image.url }}{% else %}{% static 'images/default-food.jpg' %}{% endif %}" 
+                     alt="{{ item.name }}" class="img-fluid rounded shadow">
+                <div class="veg-indicator {{ item.veg_type }} position-absolute top-0 start-0 m-3" style="width: 30px; height: 30px;"></div>
+                {% if item.is_special %}
+                    <span class="badge bg-danger position-absolute top-0 end-0 m-3">Today's Special</span>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Item Details -->
+        <div class="col-lg-6">
+            <div class="item-details">
+                <h1 class="fw-bold mb-3">{{ item.name }}</h1>
+                <div class="price-large mb-3">
+                    <span class="h2 text-primary fw-bold">₹{{ item.price }}</span>
+                </div>
+                
+                <!-- Item badges -->
+                <div class="badges mb-3">
+                    <span class="badge bg-secondary me-2">{{ item.get_veg_type_display }}</span>
+                    <span class="spice-level spice-{{ item.spice_level }}">
+                        <i class="fas fa-pepper-hot"></i> {{ item.get_spice_level_display }}
+                    </span>
+                    {% if item.is_popular %}
+                        <span class="badge bg-success ms-2">Popular</span>
+                    {% endif %}
+                </div>
+                
+                <!-- Description -->
+                <p class="lead mb-4">{{ item.description }}</p>
+                
+                <!-- Details -->
+                <div class="row mb-4">
+                    <div class="col-6">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-clock text-muted me-2"></i>
+                            <span><strong>Prep Time:</strong> {{ item.preparation_time }} min</span>
+                        </div>
+                        {% if item.calories %}
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-fire text-muted me-2"></i>
+                            <span><strong>Calories:</strong> {{ item.calories }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-6">
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-utensils text-muted me-2"></i>
+                            <span><strong>Category:</strong> {{ item.category.display_name }}</span>
+                        </div>
+                        <div class="d-flex align-items-center mb-2">
+                            <i class="fas fa-star text-muted me-2"></i>
+                            <span><strong>Rating:</strong> 4.5/5</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Ingredients -->
+                {% if item.ingredients %}
+                <div class="mb-4">
+                    <h6 class="fw-bold">Ingredients:</h6>
+                    <p class="text-muted">{{ item.ingredients }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Allergens -->
+                {% if item.allergens %}
+                <div class="mb-4">
+                    <h6 class="fw-bold text-warning">Allergens:</h6>
+                    <p class="text-muted">{{ item.allergens }}</p>
+                </div>
+                {% endif %}
+                
+                <!-- Add to Cart -->
+                <div class="add-to-cart-section">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="quantity-selector mb-3">
+                                <label class="form-label">Quantity:</label>
+                                <div class="input-group">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="decreaseQuantity()">-</button>
+                                    <input type="number" class="form-control text-center" id="quantity" value="1" min="1" max="10">
+                                    <button class="btn btn-outline-secondary" type="button" onclick="increaseQuantity()">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <button class="btn btn-primary btn-lg w-100" onclick="addToCartWithQuantity('{{ item.id }} ', '{{ item.name }}')">
+                                <i class="fas fa-shopping-cart me-2"></i>Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Special Instructions -->
+                <div class="mt-4">
+                    <label class="form-label">Special Instructions (Optional):</label>
+                    <textarea class="form-control" id="special-instructions" rows="3" 
+                              placeholder="Any special requests for this item..."></textarea>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Items -->
+    {% if related_items %}
+    <div class="row mt-5">
+        <div class="col-12">
+            <h3 class="fw-bold mb-4">You might also like</h3>
+            <div class="row">
+                {% for related_item in related_items %}
+                <div class="col-lg-3 col-md-6 mb-4">
+                    <div class="menu-item-card">
+                        <div class="menu-item-image" >
+                            <img src="{% if related_item.image %}{{ related_item.image.url }}{% else %}{% static 'images/default-food.jpg' %}{% endif %}" alt="">
+                            <div class="veg-indicator {{ related_item.veg_type }}"></div>
+                            <div class="price-tag">₹{{ related_item.price }}</div>
+                        </div>
+                        <div class="menu-item-content">
+                            <h6 class="menu-item-title">{{ related_item.name }}</h6>
+                            <p class="menu-item-description small">{{ related_item.description|truncatewords:10 }}</p>
+                            <div class="d-flex justify-content-between align-items-center">
+                                <a href="{% url 'menu:item_detail' related_item.slug %}" class="btn btn-outline-primary btn-sm">
+                                    View
+                                </a>
+                                <button class="btn btn-primary btn-sm" onclick="addToCart('{{ related_item.id }}','0' ,'{{ related_item.name }}')">
+                                    <i class="fas fa-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function increaseQuantity() {
+    const input = document.getElementById('quantity');
+    const currentValue = parseInt(input.value);
+    if (currentValue < 10) {
+        input.value = currentValue + 1;
+    }
+}
+
+function decreaseQuantity() {
+    const input = document.getElementById('quantity');
+    const currentValue = parseInt(input.value);
+    if (currentValue > 1) {
+        input.value = currentValue - 1;
+    }
+}
+
+function addToCartWithQuantity(itemId, itemName) {
+    const quantity = document.getElementById('quantity').value;
+    const specialInstructions = document.getElementById('special-instructions').value;
+    
+   
+    
+    $.ajax({
+        url: '{% url "menu:add-to-cart" %}',
+        type: 'POST',
+        headers: {
+            'X-CSRFToken': $('[name=csrfmiddlewaretoken]').val()
+        },
+        data: JSON.stringify({
+            'item_id': itemId,
+            'quantity': parseInt(quantity),
+            'special_instructions': specialInstructions
+        }),
+        contentType: 'application/json',
+        success: function(response) {
+            if (response.success) {
+                $('#cart-count').text(response.cart_total);
+                showToast('success', itemName + ' added to cart!');
+                document.getElementById('quantity').value = 1;
+                document.getElementById('special-instructions').value = '';
+            } else {
+                showToast('error', response.message);
+            }
+        },
+        error: function() {
+            showToast('error', 'Error adding item to cart');
+        }
+    });
+}
+</script>
+{% endblock %}

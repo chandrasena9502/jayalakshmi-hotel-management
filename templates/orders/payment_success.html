@@ -1,0 +1,102 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment Success - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body text-center py-5">
+                    <!-- Success Icon -->
+                    <div class="mb-4">
+                        <i class="fas fa-check-circle text-success" style="font-size: 4rem;"></i>
+                    </div>
+                    
+                    <h2 class="fw-bold text-success mb-3">Payment Successful!</h2>
+                    <p class="text-muted mb-4">Thank you for your order. Your payment has been processed successfully.</p>
+                    
+                    <!-- Order Details -->
+                    <div class="row mb-4">
+                        <div class="col-md-6 mx-auto">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h5 class="fw-bold mb-3">Order Details</h5>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="fw-medium">Order ID:</span>
+                                        <span class="text-primary fw-bold">{{ order.order_id }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="fw-medium">Payment Method:</span>
+                                        <span class="text-capitalize">{{ payment_method }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="fw-medium">Total Amount:</span>
+                                        <span class="text-success fw-bold">₹{{ order.total_amount|floatformat:2 }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-medium">Order Date:</span>
+                                        <span>{{ order.created_at|date:"d M Y, H:i" }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Items -->
+                    <div class="row mb-4">
+                        <div class="col-md-8 mx-auto">
+                            <h5 class="fw-bold mb-3">Items Ordered</h5>
+                            <div class="card">
+                                <div class="card-body">
+                                    {% for item in order_items %}
+                                    <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+                                        <div class="text-start">
+                                            <span class="fw-medium">{{ item.menu_item.name }}</span>
+                                            <br>
+                                            <small class="text-muted">Quantity: {{ item.quantity }}</small>
+                                            {% if item.special_instructions %}
+                                            <br>
+                                            <small class="text-info">Note: {{ item.special_instructions }}</small>
+                                            {% endif %}
+                                        </div>
+                                        <div class="text-end">
+                                            <span class="fw-medium">₹{{ item.price|floatformat:2 }}</span>
+                                            <br>
+                                            <small class="text-muted">Total: ₹{{ item.get_total_price|floatformat:2 }}</small>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Estimated Delivery -->
+                    {% if order.estimated_delivery %}
+                    <div class="alert alert-info mb-4">
+                        <i class="fas fa-clock me-2"></i>
+                        <strong>Estimated Delivery:</strong> {{ order.estimated_delivery|date:"d M Y, H:i" }}
+                    </div>
+                    {% endif %}
+
+                    <!-- Action Buttons -->
+                    <div class="row">
+                        <div class="col-md-6 mx-auto">
+                            <div class="d-grid gap-2">
+                                <a href="{% url 'orders:order_detail' order.order_id %}" class="btn btn-primary btn-lg">
+                                    <i class="fas fa-eye me-2"></i>View Order Details
+                                </a>
+                                <a href="{% url 'menu:home' %}" class="btn btn-outline-secondary">
+                                    <i class="fas fa-utensils me-2"></i>Continue Shopping
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

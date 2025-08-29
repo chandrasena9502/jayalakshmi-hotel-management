@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Payment - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h2 class="fw-bold mb-4 text-center">
+                        <i class="fas fa-credit-card me-2"></i>Payment Details
+                    </h2>
+                    
+                    <!-- Order Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-8">
+                            <h5 class="fw-bold mb-3">Order Summary</h5>
+                            <div class="order-items">
+                                {% for item in cart_items %}
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <div>
+                                        <span class="fw-medium">{{ item.menu_item.name }}</span>
+                                        <small class="text-muted"> x {{ item.quantity }}</small>
+                                    </div>
+                                    <span>₹{{ item.menu_item.price|floatformat:2 }}</span>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="fw-bold mb-3">Amount Details</h6>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>Subtotal:</span>
+                                        <span>₹{{ cart_subtotal|floatformat:2 }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span>GST:</span>
+                                        <span>₹{{ gst_amount|floatformat:2 }}</span>
+                                    </div>
+                                    <hr>
+                                    <div class="d-flex justify-content-between fw-bold h5">
+                                        <span>Total:</span>
+                                        <span class="text-success">₹{{ cart_total|floatformat:2 }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Methods -->
+                    <div class="mb-4">
+                        <h5 class="fw-bold mb-3">Select Payment Method</h5>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="payment-option" data-method="phonepe">
+                                    <div class="card border-2 payment-card">
+                                        <div class="card-body text-center py-3">
+                                            <i class="fas fa-mobile-alt fa-2x text-primary mb-2"></i>
+                                            <h6 class="fw-bold">PhonePe</h6>
+                                            <small class="text-muted">Pay with PhonePe UPI</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="payment-option" data-method="gpay">
+                                    <div class="card border-2 payment-card">
+                                        <div class="card-body text-center py-3">
+                                            <i class="fab fa-google-pay fa-2x text-success mb-2"></i>
+                                            <h6 class="fw-bold">Google Pay</h6>
+                                            <small class="text-muted">Pay with Google Pay</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="payment-option" data-method="paytm">
+                                    <div class="card border-2 payment-card">
+                                        <div class="card-body text-center py-3">
+                                            <i class="fas fa-wallet fa-2x text-info mb-2"></i>
+                                            <h6 class="fw-bold">Paytm</h6>
+                                            <small class="text-muted">Pay with Paytm Wallet</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="payment-option" data-method="upi">
+                                    <div class="card border-2 payment-card">
+                                        <div class="card-body text-center py-3">
+                                            <i class="fas fa-qrcode fa-2x text-warning mb-2"></i>
+                                            <h6 class="fw-bold">UPI</h6>
+                                            <small class="text-muted">Pay with any UPI app</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Payment Form -->
+                    <form method="post" id="payment-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="payment_method" id="selected-method" value="">
+                        <input type="hidden" name="order_id" value="{{ order.order_id }}">
+                        <input type="hidden" name="total_amount" value="{{ cart_total }}">
+                        
+                        <button type="submit" class="btn btn-success w-100 btn-lg" id="pay-button" disabled>
+                            <i class="fas fa-lock me-2"></i>Pay ₹{{ cart_total|floatformat:2 }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.payment-card {
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.payment-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.payment-option.selected .payment-card {
+    border-color: #28a745 !important;
+    background-color: #f8f9fa;
+}
+
+.payment-option.selected .payment-card .card-body {
+    background-color: #e8f5e8;
+}
+</style>
+
+<!-- First, create a data script block -->
+<script id="payment-data" type="application/json">
+{
+    "orderId": "{{ order.order_id|escapejs }}",
+    "totalAmount": {{ cart_total|floatformat:2 }},
+    "items": [
+        {% for item in cart_items %}
+        {
+            "name": "{{ item.menu_item.name|escapejs }}",
+            "quantity": {{ item.quantity }},
+            "price": {{ item.menu_item.price|floatformat:2 }}
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ]
+}
+</script>
+
+<!-- Then your main script -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get data safely
+    const paymentData = JSON.parse(document.getElementById('payment-data').textContent);
+    
+    const paymentOptions = document.querySelectorAll('.payment-option');
+    const selectedMethodInput = document.getElementById('selected-method');
+    const payButton = document.getElementById('pay-button');
+    const paymentForm = document.getElementById('payment-form');
+
+    // Handle payment method selection
+    paymentOptions.forEach(option => {
+        option.addEventListener('click', function() {
+            // Remove previous selection
+            paymentOptions.forEach(opt => opt.classList.remove('selected'));
+            
+            // Add selection to clicked option
+            this.classList.add('selected');
+            
+            // Update hidden input
+            const method = this.getAttribute('data-method');
+            selectedMethodInput.value = method;
+            
+            // Enable pay button
+            payButton.disabled = false;
+            
+            // Update button text
+            payButton.innerHTML = `<i class="fas fa-lock me-2"></i>Pay with ${method.charAt(0).toUpperCase() + method.slice(1)} - ₹${paymentData.totalAmount}`;
+        });
+    });
+
+    // Handle form submission
+    paymentForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const selectedMethod = selectedMethodInput.value;
+        if (!selectedMethod) {
+            alert('Please select a payment method');
+            return;
+        }
+
+        // Show loading state
+        payButton.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Processing Payment...';
+        payButton.disabled = true;
+
+        // Simulate payment processing
+        console.log('Processing payment via ' + selectedMethod);
+        console.log('Payment Details:', {
+            method: selectedMethod,
+            amount: paymentData.totalAmount,
+            order_id: paymentData.orderId,
+            items: paymentData.items
+        });
+
+        // Simulate API call delay
+        setTimeout(() => {
+            // Submit the form
+            this.submit();
+        }, 2000);
+    });
+});
+</script>
+
+{% endblock %}

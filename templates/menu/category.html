@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ category.display_name }} - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Category Header -->
+    <div class="text-center mb-5">
+        <h1 class="fw-bold">{{ category.display_name }}</h1>
+        <p class="lead">{{ category.description }}</p>
+    </div>
+    
+    <!-- Search and Filter -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <input type="text" name="search" class="form-control me-2" placeholder="Search items..." value="{{ search_query }}">
+                <button type="submit" class="btn btn-outline-primary">
+                    <i class="fas fa-search"></i>
+                </button>
+            </form>
+        </div>
+        <div class="col-md-6">
+            <form method="get" class="d-flex">
+                <select name="veg_type" class="form-select me-2" onchange="this.form.submit()">
+                    <option value="">All Items</option>
+                    <option value="veg" {% if veg_filter == 'veg' %}selected{% endif %}>Vegetarian</option>
+                    <option value="non_veg" {% if veg_filter == 'non_veg' %}selected{% endif %}>Non-Vegetarian</option>
+                    <option value="vegan" {% if veg_filter == 'vegan' %}selected{% endif %}>Vegan</option>
+                    <option value="jain" {% if veg_filter == 'jain' %}selected{% endif %}>Jain Food</option>
+                </select>
+                {% if search_query %}
+                    <input type="hidden" name="search" value="{{ search_query }}">
+                {% endif %}
+            </form>
+        </div>
+    </div>
+    
+    <!-- Menu Items -->
+    <div class="row">
+        {% for item in page_obj %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="menu-item-card">
+                <div class="menu-item-image" style="background-image: url('{% if item.image %}{{ item.image.url }}{% endif %}');">
+                    <div class="veg-indicator {{ item.veg_type }}"></div>
+                    <div class="price-tag">₹{{ item.price }}</div>
+                    {% if item.is_special %}
+                        <span class="badge bg-danger position-absolute top-0 start-0 m-2">Special</span>
+                    {% endif %}
+                    {% if item.is_popular %}
+                        <span class="badge bg-success position-absolute top-0 end-0 m-2">Popular</span>
+                    {% endif %}
+                </div>
+                <div class="menu-item-content">
+                    <h5 class="menu-item-title">{{ item.name }}</h5>
+                    <p class="menu-item-description">{{ item.description|truncatewords:15 }}</p>
+                    
+                    <!-- Item details -->
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <span class="spice-level spice-{{ item.spice_level }}">
+                                <i class="fas fa-pepper-hot"></i> {{ item.get_spice_level_display }}
+                            </span>
+                        </div>
+                        <div class="col-6 text-end">
+                            <small class="text-muted">
+                                <i class="fas fa-clock"></i> {{ item.preparation_time }} min
+                            </small>
+                        </div>
+                    </div>
+                    
+                    <!-- Add to cart button -->
+                    <div class="d-flex justify-content-between align-items-center">
+                        <a href="{% url 'menu:item_detail' item.slug %}" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-info-circle"></i> Details
+                        </a>
+                        <button class="btn btn-primary btn-sm" onclick="addToCart('{{ item.id }}', '{{ item.name }}')">
+                            <i class="fas fa-plus"></i> Add to Cart
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="text-center py-5">
+                <i class="fas fa-utensils fa-3x text-muted mb-3"></i>
+                <h4>No items found</h4>
+                <p class="text-muted">Try adjusting your search or filters</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center">
+            {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if veg_filter %}&veg_type={{ veg_filter }}{% endif %}">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                </li>
+            {% endif %}
+            
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}{% if search_query %}&search={{ search_query }}{% endif %}{% if veg_filter %}&veg_type={{ veg_filter }}{% endif %}">{{ num }}</a>
+                    </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query }}{% endif %}{% if veg_filter %}&veg_type={{ veg_filter }}{% endif %}">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+</div>
+{% endblock %}

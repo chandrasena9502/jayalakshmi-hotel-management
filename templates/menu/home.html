@@ -1,0 +1,248 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Jayalakshmi Hotel - Welcome{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+    <div class="hero-content">
+        <h1>Welcome to Jayalakshmi Hotel</h1>
+        <p>Authentic South Indian Cuisine • Traditional Flavors • Modern Experience</p>
+        <a href="#menu-categories" class="btn btn-primary btn-lg">
+            <i class="fas fa-utensils me-2"></i>View Menu
+        </a>
+    </div>
+</section>
+
+<!-- Hotel Logo and Welcome Message -->
+<section class="py-5">
+    <div class="container">
+        <div class="row align-items-center">
+            <div class="col-lg-6">
+                <div class="text-center">
+                    <!-- Hotel Logo SVG -->
+                    <svg width="300" height="200" viewBox="0 0 300 200" style="margin-bottom: 2rem;">
+                        <!-- Golden background circle -->
+                        <circle cx="150" cy="100" r="80" fill="#d4af37" stroke="#8B4513" stroke-width="3"/>
+                        
+                        <!-- Traditional Indian design elements -->
+                        <circle cx="150" cy="100" r="70" fill="none" stroke="#8B4513" stroke-width="2" stroke-dasharray="5,5"/>
+                        
+                        <!-- Lotus petals design -->
+                        <g stroke="#8B4513" stroke-width="2" fill="#ff6b35">
+                            <path d="M150 50 Q130 70 150 90 Q170 70 150 50"/>
+                            <path d="M150 110 Q130 130 150 150 Q170 130 150 110"/>
+                            <path d="M100 100 Q120 80 140 100 Q120 120 100 100"/>
+                            <path d="M200 100 Q180 80 160 100 Q180 120 200 100"/>
+                        </g>
+                        
+                        <!-- Central design -->
+                        <circle cx="150" cy="100" r="25" fill="#8B4513"/>
+                        <circle cx="150" cy="100" r="15" fill="#d4af37"/>
+                        
+                        <!-- Hotel name in stylized font -->
+                        <text x="150" y="30" text-anchor="middle" font-family="serif" font-size="18" font-weight="bold" fill="#8B4513">
+                            JAYALAKSHMI
+                        </text>
+                        <text x="150" y="180" text-anchor="middle" font-family="serif" font-size="14" fill="#8B4513">
+                            HOTEL
+                        </text>
+                        
+                        <!-- Decorative elements -->
+                        <g fill="#d4af37">
+                            <circle cx="80" cy="50" r="3"/>
+                            <circle cx="220" cy="50" r="3"/>
+                            <circle cx="80" cy="150" r="3"/>
+                            <circle cx="220" cy="150" r="3"/>
+                        </g>
+                    </svg>
+                </div>
+            </div>
+            <div class="col-lg-6">
+                <h2 class="mb-4">Experience Traditional South Indian Hospitality</h2>
+                <p class="lead mb-4">At Jayalakshmi Hotel, we bring you the authentic taste of South India with our time-honored recipes and warm hospitality. Each dish is prepared with care using traditional methods and the finest ingredients.</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-award text-warning me-3" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <h6 class="mb-1">Since 1995</h6>
+                                <small class="text-muted">29 Years of Excellence</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-users text-success me-3" style="font-size: 1.5rem;"></i>
+                            <div>
+                                <h6 class="mb-1">50,000+</h6>
+                                <small class="text-muted">Happy Customers</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Menu Categories -->
+<section id="menu-categories" class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Our Menu Categories</h2>
+            <p class="lead">Choose from our wide variety of authentic South Indian dishes</p>
+        </div>
+        
+        <div class="row">
+            {% for category in categories %}
+            <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+                <a href="{% url 'menu:category' category.name %}" class="text-decoration-none">
+                    <div class="category-card">
+                        <div class="category-icon">
+                            {% if category.name == 'tiffins' %}
+                                <i class="fas fa-bread-slice"></i>
+                            {% elif category.name == 'biryanis' %}
+                                <i class="fas fa-seedling"></i>
+                            {% elif category.name == 'rice_items' %}
+                                <i class="fas fa-leaf"></i>
+                            {% elif category.name == 'meals' %}
+                                <i class="fas fa-utensils"></i>
+                            {% elif category.name == 'beverages' %}
+                                <i class="fas fa-coffee"></i>
+                            {% else %}
+                                <i class="fas fa-concierge-bell"></i>
+                            {% endif %}
+                        </div>
+                        <h5 class="fw-bold">{{ category.display_name }}</h5>
+                        <p class="text-muted">{{ category.description|truncatewords:10 }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Today's Specials -->
+{% if special_items %}
+<section class="py-5">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Today's Special</h2>
+            <p class="lead">Chef's recommended dishes for today</p>
+        </div>
+        
+        <div class="row">
+            {% for item in special_items %}
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="menu-item-card">
+                    <div class="menu-item-image" style="background-image: url('{% if item.image %}{{ item.image.url }}{% endif %}');">
+                        <div class="veg-indicator {{ item.veg_type }}"></div>
+                        <div class="price-tag">₹{{ item.price }}</div>
+                    </div>
+                    <div class="menu-item-content">
+                        <h5 class="menu-item-title">{{ item.name }}</h5>
+                        <p class="menu-item-description">{{ item.description|truncatewords:15 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="spice-level spice-{{ item.spice_level }}">
+                                <i class="fas fa-pepper-hot"></i> {{ item.get_spice_level_display }}
+
+                            </span>
+                            <button class="btn btn-primary btn-sm" onclick="addToCart('{{ item.id }}', '{{ item.name }}')">
+                                <i class="fas fa-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Popular Items -->
+{% if popular_items %}
+<section class="py-5 bg-light">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Popular Items</h2>
+            <p class="lead">Customer favorites that you must try</p>
+        </div>
+        
+        <div class="row">
+            {% for item in popular_items %}
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="menu-item-card">
+                    <div class="menu-item-image" style = "background-image: url('{% if item.image %}{{ item.image.url }}{% endif %}');">
+                                    
+                        <div class="veg-indicator {{ item.veg_type }}"></div>
+                        <div class="price-tag">₹{{ item.price }}</div>
+                    </div>
+                    <div class="menu-item-content">
+                        <h5 class="menu-item-title">{{ item.name }}</h5>
+                        <p class="menu-item-description">{{ item.description|truncatewords:15 }}</p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="spice-level spice-{{ item.spice_level }}">
+                                <i class="fas fa-pepper-hot"></i> {{ item.get_spice_level_display }}
+                            </span>
+                            
+                            <button class="btn btn-primary btn-sm" onclick="addToCart('{{ item.id }}', '{{ item.name }}')">
+                                <i class="fas fa-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Features Section -->
+<section class="py-5">
+    <div class="container">
+        <div class="row">
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-clock fa-3x text-primary"></i>
+                    </div>
+                    <h5>Quick Service</h5>
+                    <p class="text-muted">Fast and efficient service to satisfy your hunger</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-leaf fa-3x text-success"></i>
+                    </div>
+                    <h5>Fresh Ingredients</h5>
+                    <p class="text-muted">Only the freshest ingredients sourced daily</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-heart fa-3x text-danger"></i>
+                    </div>
+                    <h5>Made with Love</h5>
+                    <p class="text-muted">Every dish prepared with care and tradition</p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 mb-4">
+                <div class="text-center">
+                    <div class="feature-icon mb-3">
+                        <i class="fas fa-star fa-3x text-warning"></i>
+                    </div>
+                    <h5>Quality Assured</h5>
+                    <p class="text-muted">Maintaining high standards since 1995</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

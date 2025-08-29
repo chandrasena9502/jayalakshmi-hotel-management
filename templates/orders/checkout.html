@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Checkout - Jayalakshmi Hotel{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-12 mb-4">
+            <h1 class="fw-bold">
+                <i class="fas fa-credit-card me-2"></i>Checkout
+            </h1>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Billing Info -->
+        <div class="col-lg-7">
+            <div class="card shadow-sm mb-4">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Billing Details</h5>
+                    <form method="post" action="{% url 'orders:checkout' %}">
+                        {% csrf_token %}
+                        {{ form.as_p }}
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-check-circle me-2"></i>Place Order
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Summary -->
+        <div class="col-lg-5">
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="fw-bold mb-3">Order Summary</h5>
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for item in cart_items %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <strong>{{ item.menu_item.name }}</strong>
+                                <br>
+                                <small class="text-muted">₹{{ item.menu_item.price }} x {{ item.quantity }}</small>
+                                {% if item.special_instructions %}
+                                <br>
+                                <small class="text-info">Note: {{ item.special_instructions }}</small>
+                                {% endif %}
+                            </div>
+                            <span class="fw-bold">₹{{ item.item_total|floatformat:2 }}</span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    
+                    <!-- Subtotal -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>Subtotal:</span>
+                        <span>₹{{ cart_subtotal|floatformat:2 }}</span>
+                    </div>
+                    
+                    <!-- GST -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>GST (18%):</span>
+                        <span>₹{{ gst_amount|floatformat:2 }}</span>
+                    </div>
+                    
+                    <!-- Total -->
+                    <hr>
+                    <h5 class="d-flex justify-content-between">
+                        <span>Total:</span>
+                        <span class="text-primary">₹{{ cart_total|floatformat:2 }}</span>
+                    </h5>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
